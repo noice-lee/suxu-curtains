@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#fcfaf6">
+  <title>素序窗帘选样 | 窗帘搭配与价格试算</title>
+  <meta name="description" content="看空间和织物细节，搭配主帘、纱帘、挂杆和滑轨。按窗宽估算价格，为不同房间生成一份询价单。云家工作室门店轻应用案例。">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="catalog.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="list" viewBox="0 0 24 24"><path d="M8 5H5a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M8 11h8m-8 5h6"/><rect x="8" y="2" width="8" height="5" rx="1.5"/></symbol>
+    <symbol id="ruler" viewBox="0 0 24 24"><path d="m2 16 14-14 6 6-14 14zM6 12l3 3m0-6 2 2m1-5 3 3m0-6 2 2"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path d="M4 12h16"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" stroke-width="2.4"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4M17.6 17.6 19 19M5 19l1.4-1.4M17.6 6.4 19 5M12 7a5 5 0 0 1 0 10Z" fill="currentColor"/></symbol>
+    <symbol id="waves" viewBox="0 0 24 24"><path d="M5 3c-5 8 5 10 0 18M12 3c-5 8 5 10 0 18M19 3c-5 8 5 10 0 18"/></symbol>
+    <symbol id="leaf" viewBox="0 0 24 24"><path d="M20 3C10 4 2 8 6 18c11 3 15-4 14-15ZM3 21 15 9"/></symbol>
+    <symbol id="compare" viewBox="0 0 24 24"><path d="M3 8h17l-4-4M21 16H4l4 4"/></symbol>
+    <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.4 9a2.6 2.6 0 1 1 4.4 1.8C12.8 11.7 12 12 12 13.5M12 16.7v.1"/></symbol>
+    <symbol id="download" viewBox="0 0 24 24"><path d="M12 2v14m-5-5 5 5 5-5M3 16v5h18v-5"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V3H3v12h2"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap head">
+      <a class="brand" href="#design"><img src="assets/mark.svg" alt=""><span>素序窗帘<small>SUXU CURTAINS</small></span></a>
+      <nav aria-label="站内导航" id="nav">
+        <a href="#design" aria-current="location">窗帘选样</a>
+        <a href="#hardware">杆轨配件</a>
+        <button data-act="guide">量尺指南</button>
+        <a href="#service">定制流程</a>
+      </nav>
+      <div class="tools">
+        <button data-act="basket" class="bag"><svg><use href="#list"/></svg>询价单<span id="count">0</span></button>
+        <button data-act="visit" class="btn visit">预约量尺</button>
+        <button data-act="menu" id="menu" aria-expanded="false" aria-controls="nav" aria-label="导航菜单"><i></i><i></i></button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <section class="wrap designer" id="design" aria-label="窗帘搭配试算">
+      <div class="stage">
+        <div class="photo">
+          <picture><source media="(max-width:700px)" srcset="assets/precision-sm.webp"><img id="scene" alt="高精密素色遮光帘客厅效果" src="assets/precision.webp" fetchpriority="high"></picture>
+          <button class="glass large" data-act="zoom" aria-label="放大查看效果图"><svg><use href="#expand"/></svg></button>
+          <button id="spot" data-act="detail" aria-label="查看面料细节"><svg><use href="#plus"/></svg></button>
+          <div class="caption">
+            <div><p id="scene-index"></p><h2 id="scene-name"></h2></div>
+            <div class="arrows">
+              <button data-act="prev" aria-label="上一款面料" class="glass"><svg class="back"><use href="#next"/></svg></button>
+              <button data-act="next" aria-label="下一款面料" class="glass"><svg><use href="#next"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="config">
+        <div class="title-line"><h1 id="name"></h1><div id="price"></div></div>
+        <div class="features" id="features"></div>
+        <div class="choices">
+          <div class="label-line"><h3>选择面料</h3><button class="link" data-act="compare"><svg><use href="#compare"/></svg>面料对比</button></div>
+          <div class="swatches" id="swatches"></div>
+        </div>
+        <div class="measure">
+          <div class="label-line">
+            <div class="measure-title"><label for="width">窗宽</label><button class="link" data-act="guide"><svg><use href="#ruler"/></svg>怎么量</button></div>
+            <div class="stepper">
+              <button data-act="minus" aria-label="减少十厘米"><svg><use href="#minus"/></svg></button>
+              <div><input id="width" type="text" inputmode="decimal" maxlength="6" aria-describedby="width-error" value="3.2" autocomplete="off">米</div>
+              <button data-act="plus" aria-label="增加十厘米"><svg><use href="#plus"/></svg></button>
+            </div>
+          </div>
+          <input type="range" id="slider" min="80" max="1200" step="1" value="320" aria-label="调节窗宽">
+          <div class="range-label"><span>0.8 m</span><span id="width-error" role="alert"></span><span>12 m</span></div>
+        </div>
+        <div class="folds">
+          <div class="label-line"><h3>褶皱倍数</h3><button data-act="fold-info" class="help" aria-label="褶皱倍数说明"><svg><use href="#info"/></svg></button></div>
+          <div id="fold-options"></div>
+        </div>
+        <h3 class="rails-title">选择杆轨</h3>
+        <div id="tracks"></div>
+        <div class="extras">
+          <label><input type="checkbox" id="sheer"><span>加配亚麻纱</span><small id="extra-price"></small></label>
+          <label><input type="checkbox" id="tie">磁吸绑带<small id="tie-price"></small></label>
+        </div>
+        <div class="total-bar">
+          <div class="total-block"><button class="detail-link" data-act="bill">预估总价 <span>明细 <svg><use href="#next"/></svg></span></button><output id="total" aria-live="polite"></output></div>
+          <button class="btn primary" data-act="add" id="add"><svg><use href="#plus"/></svg>加入询价单</button>
+        </div>
+        <div id="editing" hidden><span></span><button class="link" data-act="cancel-edit">取消修改</button></div>
+      </div>
+    </section>
+
+    <section id="hardware">
+      <div class="wrap">
+        <div class="section-heading"><h2>杆轨与配件</h2><span>HARDWARE</span></div>
+        <div id="hardware-grid"></div>
+      </div>
+    </section>
+    <section id="service" class="wrap">
+      <div class="section-heading"><h2>定制流程</h2><span>OUR PROCESS</span></div>
+      <ol>
+        <li><b>01</b><h3>挑选面料</h3><p>按房间采光和遮光需求搭配主帘、纱帘。</p></li>
+        <li><b>02</b><h3>试算预算</h3><p>输入每扇窗的宽度，合并成一份询价单。</p></li>
+        <li><b>03</b><h3>上门复尺</h3><p>将清单转给门店，约定看样与复尺时间。</p></li>
+        <li><b>04</b><h3>制作安装</h3><p>核对面料色号、成品尺寸与最终费用后安排制作。</p></li>
+      </ol>
+      <button data-act="visit" class="btn">预约上门量尺 <svg><use href="#arrow"/></svg></button>
+    </section>
+  </main>
+  <footer><div class="wrap"><span>素序窗帘选样　/　云家工作室 · 门店轻应用</span><span>案例演示 · 图片与价格仅供参考</span></div></footer>
+  <dialog id="panel" aria-labelledby="panel-name">
+    <div class="panel-head"><h2 id="panel-name" tabindex="-1"></h2><button data-act="close" class="close" aria-label="关闭"><svg><use href="#plus"/></svg></button></div>
+    <div id="panel-body"></div>
+  </dialog>
+  <div role="status" id="toast" hidden></div>
+</body>
+</html>
