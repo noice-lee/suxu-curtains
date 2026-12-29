@@ -1,5 +1,5 @@
 'use strict';
-const {fabrics, tracks, hardware, rooms, folds, initial, min, max, meters, valid, quote, summary, inquiry} = Suxu;
+const {fabrics, linen, tracks, hardware, rooms, folds, initial, min, max, meters, withFabric, restoreItem, quote, inquiry} = Suxu;
 const $ = selector => document.querySelector(selector);
 const icon = id => '<svg aria-hidden="true"><use href="#' + id + '"/></svg>';
 const money = n => '¥' + n.toLocaleString('en-US');
@@ -11,7 +11,7 @@ let basket = [], editing = -1, pendingRoom, undo, canStore = true;
 let visit = '', exportItems = [];
 try {
   const items = JSON.parse(localStorage.getItem(storageKey) || '[]');
-  if (Array.isArray(items)) basket = items.filter(valid);
+  if (Array.isArray(items)) basket = items.map(restoreItem).filter(Boolean);
 } catch { canStore = false; }
 function persist() {
   $('#count').textContent = basket.length;
@@ -80,8 +80,9 @@ $('#swatches').innerHTML = fabrics.map(f=>`
 $('#fold-options').innerHTML = folds.map((fold,i)=>`
   <button data-act="fold" data-id="${fold}">${fold.toFixed(1)} 倍<span>${i?'饱满':'自然'}</span></button>`).join('');
 $('#tracks').innerHTML = tracks.map(t=>`
-  <button data-act="track" data-id="${t.id}"><img src="assets/${t.id}.webp" alt="">
-    <span><b>${t.name}</b><small>¥${t.price}/米</small></span>
+  <button data-act="track" data-id="${t.id}">
+    ${t.id==='none' ? '' : `<img src="assets/${t.id}.webp" alt="">`}
+    <span><b>${t.name}</b><small>${t.id==='none'?'不计费':'¥'+t.price+'/米'}</small></span>
   </button>`).join('');
 $('#hardware-grid').innerHTML = hardware.map(t=>`
   <button class="accessory" data-act="hardware" data-id="${t.id}">
@@ -90,6 +91,21 @@ $('#hardware-grid').innerHTML = hardware.map(t=>`
     <small>${t.detail}</small>
   </button>`).join('');
 $('#tie-price').textContent = '¥'+hardware.find(t=>t.id==='tie').price+'/对';
+
+function fabricOptions(f,inner=false) {
+  function row(label,action,options) {
+    return `<div class="variant-row" role="group" aria-label="${label}">
+      <h3>${label}</h3>
+      <div class="variant-buttons">${options.map(o=>`
+        <button data-act="${action}" data-id="${o.id}">
+          ${o.hex?`<span class="color-chip" style="background-color:${o.hex}"></span>`:''}${o.name}
+        </button>`).join('')}</div>
+    </div>`;
+  }
+  return row(inner?'内纱工艺':'织造工艺',inner?'sheerWeave':'weave',f.weaves)
+    + row(inner?'内纱颜色':'面料颜色',inner?'sheerColor':'color',f.colors);
+}
+$('#sheer-options').innerHTML = fabricOptions(linen,true);
 
 function refreshPrice() {
   const ok = !$('#width-error').textContent;
@@ -119,9 +135,8 @@ $('#width').oninput = e=>{
 $('#width').onblur = ()=>{ if(!$('#width-error').textContent) $('#width').value=meters(current.width); };
 $('#width').onkeydown = e=>{ if(e.key==='Enter') e.target.blur(); };
 $('#slider').oninput=e=>setWidth(Number(e.target.value));
-for (const id of ['sheer','tie']) {
-  $('#'+id).onchange=e=>{current[id]=e.target.checked;refreshPrice();};
-}
+$('#sheer').onchange=e=>{current.sheer=e.target.checked;update();};
+$('#tie').onchange=e=>{current.tie=e.target.checked;refreshPrice();};
 
 function update() {
   const {fabric:f}=quote(current);
@@ -137,22 +152,23 @@ function update() {
     $('#name').textContent=f.name;
     $('#price').innerHTML='<i>¥</i>'+f.price+'<small>/ 米</small>';
     $('#features').innerHTML=[f.shade,f.feel,f.touch].map((v,i)=>'<span>'+icon(['sun','waves','leaf'][i])+v+'</span>').join('');
+    $('#fabric-options').innerHTML=fabricOptions(f);
   }
   for (const el of document.querySelectorAll('.config [data-id]')) {
     el.setAttribute('aria-pressed',String(String(current[el.dataset.act])===el.dataset.id));
   }
-  $('#sheer').disabled=f.id==='linen';
+  $('#sheer').disabled=f===linen;
   $('#sheer').checked=current.sheer;
+  $('#sheer-options').hidden=!current.sheer;
   $('#tie').checked=current.tie;
-  $('#extra-price').textContent=f.id==='linen'?'已选纱帘':'¥'+fabrics.find(v=>v.id==='linen').price+'/米';
+  $('#extra-price').textContent=f===linen?'已选纱帘':'¥'+linen.price+'/米';
   $('#editing').hidden=editing<0;
   $('#editing span').textContent='正在修改第 '+(editing+1)+' 扇窗 · '+current.room;
   $('#add').innerHTML=editing<0?icon('plus')+'加入询价单':icon('check')+'保存修改';
   refreshPrice();
 }
 function chooseFabric(id) {
-  current.fabric=id;
-  if (id==='linen') current.sheer=false;
+  current=withFabric(current,id);
   update();
 }
 function move(delta) {
@@ -174,34 +190,42 @@ update();
 
 function breakdown(x) {
   const q=quote(x);
-  return `<p class="note">${summary(x)}</p>
+  const layerNote = x.track==='none'?'不计杆轨费用':'杆轨按两套计费';
+  return `<p class="note">${q.specs.join('<br>')}</p>
     <p class="hint">每层用布　${meters(x.width)} m × ${x.fold.toFixed(1)} = ${meters(q.length)} m</p>
     <dl class="costs">${q.lines.map(r=>`<div><dt>${r.name}<small>${r.formula}</small></dt><dd>${money(r.amount)}</dd></div>`).join('')}</dl>
     <div class="between subtotal"><b>本窗小计</b><strong>${money(q.total)}</strong></div>
-    ${x.sheer?'<p class="note">加纱方案按两套同款杆轨、两层同褶用布和加工计费。</p>':''}`;
+    ${x.sheer?`<p class="note">加纱按两层同褶用布和加工计费，${layerNote}。</p>`:''}`;
 }
 const disclaimer='<p class="note">每项费用四舍五入到元。按常规布高估算，未含超高拼接、配送与安装，以实物和复尺报价为准。</p>';
 function showBill() {
   panel('费用明细',breakdown(current)+disclaimer+button('add',$('#add').innerHTML,'btn full'));
 }
 function compare() {
-  panel('面料对比','<p class="note">用当前窗宽、褶皱和杆轨比较单层搭配，保留绑带选择，不含额外纱帘。</p>'+
-    fabrics.map(f=>`<button data-act="pick" data-id="${f.id}" class="compare-row">
+  const single = {...current,sheer:false};
+  const shared = quote(single).fitting;
+  panel('面料对比',`<p class="note">单层试算，不含加配亚麻纱。<br>${shared}</p>`+
+    fabrics.map(f=>{
+      const q=quote(withFabric(single,f.id));
+      return `<button data-act="pick" data-id="${f.id}" class="compare-row">
       <img src="assets/${f.id}-detail.webp" alt="">
-      <span><b>${f.label}　¥${f.price}/米</b><small>${f.shade} · ${f.touch}</small></span>
-      <strong>${money(quote({...current,fabric:f.id,sheer:false}).total)}</strong>${icon('next')}
-    </button>`).join('')+'<p class="note">点选一款切换至该单层方案。遮光数据为示例，场景图仅作搭配参考。</p>');
+      <span><b>${f.label}　¥${f.price}/米</b><small>${q.mainSpec}</small><small>${f.shade} · ${f.touch}</small></span>
+      <strong>${money(q.total)}</strong>${icon('next')}
+    </button>`;
+    }).join('')+'<p class="note">点选一款切换至该单层方案。其他面料显示默认织法和颜色，选中后可调整。</p>');
 }
 function showFabric(large) {
-  const f=quote(current).fabric;
+  const {fabric:f,mainSpec}=quote(current);
   panel(large?f.room+' · '+f.scene:f.name,`
     <img class="lightbox" src="assets/${f.id}${large?'':'-detail'}.webp" alt="${f.name}">
-    <p class="note">${large?'效果示意 · 实际布色、杆轨与配件请以门店实物为准。':f.detail}</p>
+    <p>当前选择　${mainSpec}</p>
+    <p class="note">${large?'':f.detail}图片仅作示意，织纹与颜色以门店实物为准。</p>
     ${button(large?'detail':'zoom',large?'面料细节':'空间效果','link')}`,large?'wide':'');
 }
 function showHardware(id) {
   const t=hardware.find(h=>h.id===id);
-  const text=id==='tie' ? (current.tie?'取消搭配绑带':'搭配一对绑带') : '选用'+t.name;
+  const text=id==='tie' ? (current.tie?'取消搭配绑带':'搭配一对绑带')
+    : (current.track===id?'取消选用':'选用')+t.name;
   panel(t.title,`<img class="product" src="assets/${t.id}.webp" alt=""><p class="hint">¥${t.price} / ${t.unit}</p><p>${t.detail}</p>
   <button class="btn full" data-act="use-hardware" data-id="${id}">${text}</button>`);
 }
@@ -249,7 +273,7 @@ function showBasket() {
     return `<article class="order">
       <div class="between"><b>${i+1}. ${x.room}</b><strong>${money(f.total)}</strong></div>
       <div class="order-body"><img src="assets/${x.fabric}-detail.webp" alt="">
-      <div>${f.fabric.name}<p class="note">${summary(x)}</p></div></div>
+      <div>${f.fabric.name}<p class="note">${f.specs.join('<br>')}</p></div></div>
       <div class="between"><button class="link" data-act="line" data-id="${i}">费用明细 ${icon('next')}</button>
       <div class="actions"><button data-act="edit" data-id="${i}">修改</button><button data-act="delete" data-id="${i}">移除</button></div></div></article>`;
   }).join('');
@@ -312,7 +336,8 @@ function receiptImage(items, page, pages) {
   const rows = items.slice(start,start+10).map(x=>({x,...quote(x)}));
   const canvas=document.createElement('canvas');
   canvas.width=900;
-  canvas.height=210+rows.reduce((n,r)=>n+184+r.lines.length*48,0)+260;
+  const specHeight=36;
+  canvas.height=210+rows.reduce((n,r)=>n+148+r.specs.length*specHeight+r.lines.length*48,0)+260;
   const c=canvas.getContext('2d');
   const text=(value,x,y,size,weight=400,color='#322720',align='left')=>{
     c.font=weight+' '+size+'px "Microsoft YaHei","PingFang SC",sans-serif';
@@ -329,8 +354,11 @@ function receiptImage(items, page, pages) {
   rows.forEach((r,i)=>{
     text((start+i+1)+'. '+r.x.room+'　'+r.fabric.name,64,y+25,32,600);
     right(money(r.total),y+25,32);
-    text(summary(r.x),64,y+74,24,400,'#726356');
-    y+=132;
+    for(const spec of r.specs) {
+      text(spec,64,y+74,24,400,'#726356');
+      y+=specHeight;
+    }
+    y+=96;
     for(const row of r.lines){
       text(row.name,64,y,26);
       text(row.formula,386,y,24,400,'#726356');
@@ -367,13 +395,18 @@ const actions = {
   compare, hardware:showHardware, guide,
   'use-hardware':id=>{
     if(id==='tie') current.tie=!current.tie;
-    else current.track=id;
+    else current.track=current.track===id?'none':id;
     update();dialog.close();$('#design').scrollIntoView();
-    message(id==='tie'?(current.tie?'已搭配磁吸绑带':'已取消绑带'):'已选用'+quote(current).track.name);
+    if(id==='tie') message(current.tie?'已搭配磁吸绑带':'已取消绑带');
+    else message(current.track==='none'?'已取消杆轨':'已选用'+quote(current).track.name);
   },
   plus:()=>setWidth(Math.min(current.width+10,max)),
   minus:()=>setWidth(Math.max(current.width-10,min)),
   fold:id=>{current.fold=Number(id);update();},
+  weave:id=>{current.weave=id;update();},
+  color:id=>{current.color=id;update();},
+  sheerWeave:id=>{current.sheerWeave=id;update();},
+  sheerColor:id=>{current.sheerColor=id;update();},
   track:id=>{current.track=id;update();},
   'fold-info':()=>panel('褶皱倍数',`<p>褶皱越饱满，用布越多。按这扇窗 ${meters(current.width)} 米的宽度计算，每层需要：</p>`+
     folds.map((f,i)=>`<button class="compare-row" data-act="pick-fold" data-id="${f}">${icon('waves')}<b>${f.toFixed(1)} 倍 · ${i?'饱满':'自然'}</b><strong>${meters(quote({...current,fold:f}).length)} 米</strong>${icon('next')}</button>`).join('')),

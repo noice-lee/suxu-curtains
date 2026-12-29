@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#fcfaf6">
   <title>素序窗帘选样 | 窗帘搭配与价格试算</title>
-  <meta name="description" content="看空间和织物细节，搭配主帘、纱帘、挂杆和滑轨。按窗宽估算价格，为不同房间生成一份询价单。云家工作室门店轻应用案例。">
+  <meta name="description" content="挑选窗帘面料、织造工艺与颜色，按需加配纱帘、杆轨和绑带。按窗宽估算价格，为不同房间生成一份询价单。云家工作室门店轻应用案例。">
   <link rel="icon" href="assets/mark.svg">
   <link rel="stylesheet" href="style.css">
   <script defer src="catalog.js"></script>
@@ -68,6 +68,8 @@
         <div class="choices">
           <div class="label-line"><h3>选择面料</h3><button class="link" data-act="compare"><svg><use href="#compare"/></svg>面料对比</button></div>
           <div class="swatches" id="swatches"></div>
+          <div id="fabric-options" class="variants"></div>
+          <p class="sample-note">工艺与色卡为演示，同款同价。场景图不随选色变化。</p>
         </div>
         <div class="measure">
           <div class="label-line">
@@ -85,12 +87,13 @@
           <div class="label-line"><h3>褶皱倍数</h3><button data-act="fold-info" class="help" aria-label="褶皱倍数说明"><svg><use href="#info"/></svg></button></div>
           <div id="fold-options"></div>
         </div>
-        <h3 class="rails-title">选择杆轨</h3>
-        <div id="tracks"></div>
+        <h3 class="rails-title" id="track-label">杆轨选配</h3>
+        <div id="tracks" role="group" aria-labelledby="track-label"></div>
         <div class="extras">
-          <label><input type="checkbox" id="sheer"><span>加配亚麻纱</span><small id="extra-price"></small></label>
+          <label><input type="checkbox" id="sheer" aria-controls="sheer-options"><span>加配亚麻纱</span><small id="extra-price"></small></label>
           <label><input type="checkbox" id="tie">磁吸绑带<small id="tie-price"></small></label>
         </div>
+        <div id="sheer-options" class="variants" hidden></div>
         <div class="total-bar">
           <div class="total-block"><button class="detail-link" data-act="bill">预估总价 <span>明细 <svg><use href="#next"/></svg></span></button><output id="total" aria-live="polite"></output></div>
           <button class="btn primary" data-act="add" id="add"><svg><use href="#plus"/></svg>加入询价单</button>
@@ -108,7 +111,7 @@
     <section id="service" class="wrap">
       <div class="section-heading"><h2>定制流程</h2><span>OUR PROCESS</span></div>
       <ol>
-        <li><b>01</b><h3>挑选面料</h3><p>按房间采光和遮光需求搭配主帘、纱帘。</p></li>
+        <li><b>01</b><h3>挑选面料</h3><p>根据采光需求选面料，再搭配织法、颜色和配件。</p></li>
         <li><b>02</b><h3>试算预算</h3><p>输入每扇窗的宽度，合并成一份询价单。</p></li>
         <li><b>03</b><h3>上门复尺</h3><p>将清单转给门店，约定看样与复尺时间。</p></li>
         <li><b>04</b><h3>制作安装</h3><p>核对面料色号、成品尺寸与最终费用后安排制作。</p></li>
